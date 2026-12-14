@@ -189,7 +189,7 @@ class ThinbusSrp extends ThinbusSrpCommon
         $Ahex = $this->stripLeadingZeros($Ahex);
         $A = new Math_BigInteger($Ahex, 16);
         
-        if ($A->powMod(new Math_BigInteger(1), $this->N) === 0) {
+        if ($A->powMod(new Math_BigInteger(1), $this->N)->compare(new Math_BigInteger(0)) === 0) {
             throw new \Exception('Client sent invalid key: A mod N == 0.');
         }
         

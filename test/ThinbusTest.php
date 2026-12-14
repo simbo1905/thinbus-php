@@ -369,6 +369,25 @@ class ThinbusTest extends TestCase
 
     }
 
+    public function testRejectsClientPublicKeyEqualToModulus() {
+        $N_base10str = "19502997308733555461855666625958719160994364695757801883048536560804281608617712589335141535572898798222757219122180598766018632900275026915053180353164617230434226106273953899391119864257302295174320915476500215995601482640160424279800690785793808960633891416021244925484141974964367107";
+        $this->Srp->setNotRandom("823466d37e1945a2d4491690bdca79dadd2ee3196e4611342437b7a2452895b9564105872ff26f6e887578b0c55453539bd3d58d36ff15f47e06cf5de818cedf951f6a0912c6978c50af790b602b6218ebf6c7db2b4652e4fcbdab44b4a993ada2878d60d66529cc3e08df8d2332fc1eff483d14938e5a");
+        $username = "tom@arcot.com";
+        $salt = $this->SrpClient->generateRandomSalt();
+        $v = $this->SrpClient->generateVerifier($salt, $username, "password1234");
+        $B = $this->Srp->step1($username, $salt, $v);
+
+        // A = N is zero modulo N, so the shared secret is the empty string.
+        // An attacker can therefore construct M1 without knowing the password.
+        $A = $this->Srp->stripLeadingZeros((new Math_BigInteger($N_base10str, 10))->toHex());
+        $M1 = $this->SrpClient->hash($A . $B);
+
+        $this->expectException(\Exception::class);
+        $this->expectExceptionMessage('Client sent invalid key: A mod N == 0.');
+
+        $this->Srp->step2($A, $M1);
+    }
+
     public function testMutualAuthentiationRepeatedly() {
         for( $j=0; $j<64; $j++ ) {
             $N_base10str = "19502997308733555461855666625958719160994364695757801883048536560804281608617712589335141535572898798222757219122180598766018632900275026915053180353164617230434226106273953899391119864257302295174320915476500215995601482640160424279800690785793808960633891416021244925484141974964367107";
